@@ -1,3 +1,5 @@
+import { useState } from "react"
+
 import {
   Box,
   Heading,
@@ -85,6 +87,24 @@ const emails = [
 ]
 
 function ThreadList({ onSelect, selectedEmail }) {
+  const [searchQuery, setSearchQuery] = useState("")
+  const [showUnreadOnly, setShowUnreadOnly] = useState(false)
+
+  const filteredEmails = emails.filter((email) => {
+    const query = searchQuery.toLowerCase().trim()
+
+    const matchesSearch =
+      !query ||
+      email.sender.toLowerCase().includes(query) ||
+      email.subject.toLowerCase().includes(query) ||
+      email.preview.toLowerCase().includes(query)
+
+    const matchesUnread =
+      !showUnreadOnly || email.unread
+
+    return matchesSearch && matchesUnread
+  })
+
   return (
     <Box>
       <Heading
@@ -115,23 +135,43 @@ function ThreadList({ onSelect, selectedEmail }) {
             h="42px"
             borderColor="#D9DCFF"
             bg="white"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
           />
         </Box>
       </HStack>
 
-      {/* Filter */}
+      {/* Unread Filter */}
       <HStack
+        as="button"
+        type="button"
         display="inline-flex"
         px="3"
         py="1.5"
         mb="4"
         border="1px solid"
-        borderColor="#D9DCFF"
+        borderColor={
+          showUnreadOnly
+            ? "#7567E8"
+            : "#D9DCFF"
+        }
         borderRadius="full"
         color="#7567E8"
+        bg={
+          showUnreadOnly
+            ? "#F0EEFF"
+            : "white"
+        }
         fontSize="sm"
         fontWeight="600"
         gap="2"
+        cursor="pointer"
+        onClick={() =>
+          setShowUnreadOnly((current) => !current)
+        }
+        _hover={{
+          bg: "#F5F3FF",
+        }}
       >
         <FiFilter size={14} />
         <Text>Unread</Text>
@@ -142,8 +182,9 @@ function ThreadList({ onSelect, selectedEmail }) {
         align="stretch"
         gap="0"
       >
-        {emails.map((email) => {
-          const selected = selectedEmail?.id === email.id
+        {filteredEmails.map((email) => {
+          const selected =
+            selectedEmail?.id === email.id
 
           return (
             <Box
@@ -268,6 +309,21 @@ function ThreadList({ onSelect, selectedEmail }) {
             </Box>
           )
         })}
+
+        {/* No results */}
+        {filteredEmails.length === 0 && (
+          <Box
+            py="10"
+            textAlign="center"
+          >
+            <Text
+              fontSize="14px"
+              color="#8585A3"
+            >
+              No emails found.
+            </Text>
+          </Box>
+        )}
       </VStack>
     </Box>
   )

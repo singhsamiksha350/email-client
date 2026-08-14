@@ -16,6 +16,7 @@ import {
   FiTrash2,
   FiCornerUpLeft,
   FiZap,
+  FiEdit3,
 } from "react-icons/fi"
 
 import { generateAIResponse } from "../services/ai"
@@ -24,9 +25,13 @@ function ThreadView({ email }) {
   const [summary, setSummary] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+
   const [reply, setReply] = useState("")
   const [sentReply, setSentReply] = useState("")
   const [replyMode, setReplyMode] = useState(false)
+
+  const [aiReplyLoading, setAiReplyLoading] = useState(false)
+  const [aiReplyError, setAiReplyError] = useState("")
 
   if (!email) {
     return (
@@ -104,6 +109,42 @@ Provide a short summary with the key points and action items.
     }
   }
 
+  async function handleAIReply() {
+    setAiReplyLoading(true)
+    setAiReplyError("")
+    setReplyMode(true)
+
+    try {
+      const result = await generateAIResponse([
+        {
+          role: "system",
+          content:
+            "You are an email assistant. Draft a concise, professional and natural reply to the email. Return only the reply text. Do not include a subject line.",
+        },
+        {
+          role: "user",
+          content: `
+Subject: ${email.subject}
+
+Sender: ${email.sender}
+
+Email:
+${email.body}
+
+Write an appropriate reply to this email.
+          `,
+        },
+      ])
+
+      setReply(result)
+    } catch (err) {
+      console.error(err)
+      setAiReplyError("Unable to generate an AI reply.")
+    } finally {
+      setAiReplyLoading(false)
+    }
+  }
+
   function handleSendReply() {
     if (!reply.trim()) return
 
@@ -114,6 +155,7 @@ Provide a short summary with the key points and action items.
 
   function handleReplyClick() {
     setReplyMode(true)
+    setAiReplyError("")
   }
 
   return (
@@ -331,19 +373,64 @@ Provide a short summary with the key points and action items.
           align="stretch"
           gap="3"
         >
+          {!replyMode && (
+            <HStack justify="flex-end">
+              {/* AI Reply */}
+              <Button
+                variant="outline"
+                borderColor="#D9D4FF"
+                color="#7567E8"
+                onClick={handleAIReply}
+                loading={aiReplyLoading}
+              >
+                <FiEdit3 />
+                <Text ml="2">
+                  {aiReplyLoading
+                    ? "Generating..."
+                    : "AI Reply"}
+                </Text>
+              </Button>
+
+              {/* Normal Reply */}
+              <Button
+                variant="outline"
+                borderColor="#D9DCFF"
+                color="#4A4A68"
+                onClick={handleReplyClick}
+              >
+                <FiCornerUpLeft />
+                <Text ml="2">
+                  Reply
+                </Text>
+              </Button>
+            </HStack>
+          )}
+
           {replyMode && (
             <>
+              {aiReplyError && (
+                <Text
+                  fontSize="13px"
+                  color="red.500"
+                >
+                  {aiReplyError}
+                </Text>
+              )}
+
               <Textarea
                 placeholder="Write a reply..."
                 value={reply}
-                onChange={(e) => setReply(e.target.value)}
+                onChange={(e) =>
+                  setReply(e.target.value)
+                }
                 minH="100px"
                 resize="vertical"
                 bg="#FAFAFF"
                 borderColor="#D9DCFF"
                 _focus={{
                   borderColor: "#7567E8",
-                  boxShadow: "0 0 0 1px #7567E8",
+                  boxShadow:
+                    "0 0 0 1px #7567E8",
                 }}
               />
 
@@ -352,7 +439,10 @@ Provide a short summary with the key points and action items.
                   variant="outline"
                   borderColor="#D9DCFF"
                   color="#4A4A68"
-                  onClick={() => setReplyMode(false)}
+                  onClick={() => {
+                    setReplyMode(false)
+                    setAiReplyError("")
+                  }}
                 >
                   Cancel
                 </Button>
@@ -369,21 +459,6 @@ Provide a short summary with the key points and action items.
                 </Button>
               </HStack>
             </>
-          )}
-
-          {!replyMode && (
-            <Button
-              variant="outline"
-              borderColor="#D9DCFF"
-              color="#4A4A68"
-              alignSelf="flex-end"
-              onClick={handleReplyClick}
-            >
-              <FiCornerUpLeft />
-              <Text ml="2">
-                Reply
-              </Text>
-            </Button>
           )}
         </VStack>
       </Box>
